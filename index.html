@@ -1,0 +1,1155 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banjul Administrative, Commercial and Residential Areas</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+
+<style>
+:root{
+ --red:#d62828;
+ --blue:#1769aa;
+ --green:#279447;
+ --navy:#142536;
+ --bg:#f1f4f7;
+ --border:#dce3e9;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ color:#17212b;
+ background:var(--bg);
+}
+header{
+ padding:5px 0 0;
+ background:linear-gradient(90deg,#d62828 0 25%,#fff 25% 50%,#1769aa 50% 75%,#279447 75%);
+}
+.header-inner{
+ background:var(--navy);
+ color:white;
+ padding:17px 20px;
+}
+header h1{
+ font-size:19px;
+ line-height:1.4;
+ margin:0 0 6px;
+}
+header p{
+ font-size:11px;
+ margin:0;
+ color:#d9e4ed;
+}
+.app{
+ display:grid;
+ grid-template-columns:270px minmax(350px,1fr) 290px;
+ gap:10px;
+ padding:10px;
+ height:calc(100vh - 112px);
+ min-height:560px;
+}
+.panel{
+ background:white;
+ border:1px solid var(--border);
+ border-radius:8px;
+ padding:14px;
+ overflow-y:auto;
+ min-height:0;
+}
+.panel h2{
+ font-size:14px;
+ margin:0 0 12px;
+ color:var(--navy);
+}
+.section{
+ padding-bottom:13px;
+ margin-bottom:13px;
+ border-bottom:1px solid #e8edf1;
+}
+.section:last-child{border:0}
+label{
+ display:block;
+ font-size:11px;
+ font-weight:bold;
+ margin:10px 0 5px;
+}
+select,input{
+ width:100%;
+ padding:9px;
+ border:1px solid #ccd5dd;
+ border-radius:5px;
+ background:white;
+ font-size:12px;
+}
+button{
+ border:0;
+ border-radius:5px;
+ padding:9px 10px;
+ margin:4px 2px 0 0;
+ font-size:11px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.primary{background:#1769aa;color:white}
+.secondary{background:#e9eef3;color:#243647}
+.dark{background:#142536;color:white;width:100%;margin-top:7px}
+.small{
+ font-size:10px;
+ line-height:1.55;
+ color:#65717d;
+}
+.layer-option{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ font-size:11px;
+ font-weight:normal;
+ margin:10px 0;
+}
+.layer-option input{width:auto}
+.swatch{
+ width:13px;
+ height:13px;
+ border-radius:3px;
+ display:inline-block;
+ flex-shrink:0;
+}
+.map-panel{
+ min-width:0;
+ position:relative;
+ overflow:hidden;
+ border-radius:8px;
+}
+#map{
+ width:100%;
+ height:100%;
+ min-height:450px;
+ background:#e9eef2;
+}
+.map-status{
+ position:absolute;
+ z-index:500;
+ top:12px;
+ left:60px;
+ max-width:75%;
+ background:white;
+ padding:8px 11px;
+ border-radius:5px;
+ box-shadow:0 1px 6px #0002;
+ font-size:10px;
+}
+.kpi{
+ padding:11px;
+ border:1px solid var(--border);
+ border-radius:7px;
+ margin-bottom:8px;
+}
+.kpi .name{
+ font-size:10px;
+ color:#64717e;
+}
+.kpi .value{
+ font-size:22px;
+ font-weight:bold;
+ color:var(--navy);
+ margin-top:5px;
+}
+.category-card{
+ border-left:5px solid;
+ padding:9px;
+ margin:9px 0;
+ background:#f8fafc;
+ border-radius:4px;
+}
+.category-card strong{font-size:11px}
+.category-card div{
+ font-size:10px;
+ color:#65717d;
+ margin-top:5px;
+}
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:10px;
+}
+th,td{
+ padding:8px 4px;
+ border-bottom:1px solid #e8edf1;
+ text-align:left;
+}
+th{background:#f3f6f8}
+#status{font-size:10px;line-height:1.5;color:#1769aa}
+#error{font-size:10px;line-height:1.5;color:#b42318}
+.legend{
+ background:white;
+ padding:9px 11px;
+ border-radius:5px;
+ line-height:1.8;
+ font-size:10px;
+ box-shadow:0 1px 5px #0002;
+}
+.legend i{
+ display:inline-block;
+ width:12px;
+ height:12px;
+ margin-right:6px;
+ vertical-align:middle;
+}
+footer{
+ background:var(--navy);
+ color:#d9e2ea;
+ padding:10px;
+ text-align:center;
+ font-size:10px;
+ line-height:1.6;
+}
+@media(max-width:950px){
+ .app{
+  grid-template-columns:230px minmax(300px,1fr);
+  height:auto;
+ }
+ .right-panel{grid-column:1/-1;max-height:400px}
+ .map-panel{height:650px}
+}
+@media(max-width:650px){
+ .app{display:flex;flex-direction:column;height:auto}
+ .panel{max-height:420px}
+ .map-panel{height:65vh;min-height:450px}
+ header h1{font-size:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="header-inner">
+  <h1>MAP OF BANJUL SHOWING THE ADMINISTRATIVE AREA, COMMERCIAL AREA AND RESIDENTIAL AREAS</h1>
+  <p>OpenStreetMap-based land-use and urban feature mapping • Banjul, The Gambia</p>
+ </div>
+</header>
+
+<main class="app">
+
+<!-- LEFT CONTROL PANEL -->
+<aside class="panel">
+
+ <div class="section">
+  <h2>MAP CONTROLS</h2>
+  <p class="small">Explore the mapped land-use features and facilities within the Banjul search area.</p>
+
+  <label>Basemap</label>
+  <select id="basemap">
+   <option value="osm">OpenStreetMap</option>
+   <option value="satellite">Esri Satellite</option>
+   <option value="hybrid">Satellite + Labels</option>
+   <option value="terrain">Topographic</option>
+   <option value="light">Carto Light</option>
+   <option value="dark">Carto Dark</option>
+  </select>
+
+  <label>Category filter</label>
+  <select id="categoryFilter">
+   <option value="all">All categories</option>
+   <option value="administrative">Administrative / Institutional</option>
+   <option value="commercial">Commercial</option>
+   <option value="residential">Residential</option>
+  </select>
+
+  <label>Search by name or feature</label>
+  <input id="searchBox" placeholder="Search mapped features...">
+
+  <button class="primary" id="reload">Reload OSM data</button>
+  <button class="secondary" id="zoomBanjul">Zoom to Banjul</button>
+ </div>
+
+ <div class="section">
+  <h2>DISPLAY LAYERS</h2>
+
+  <label class="layer-option">
+   <input type="checkbox" id="showAdmin" checked>
+   <span class="swatch" style="background:#d62828"></span>
+   Administrative / Institutional
+  </label>
+
+  <label class="layer-option">
+   <input type="checkbox" id="showCommercial" checked>
+   <span class="swatch" style="background:#1769aa"></span>
+   Commercial Areas
+  </label>
+
+  <label class="layer-option">
+   <input type="checkbox" id="showResidential" checked>
+   <span class="swatch" style="background:#279447"></span>
+   Residential Areas
+  </label>
+
+  <p class="small">Polygon fills represent mapped land-use or building features. Markers represent individual mapped facilities and premises.</p>
+ </div>
+
+ <div class="section">
+  <h2>DATA STATUS</h2>
+  <div id="status">Preparing OpenStreetMap request...</div>
+  <div id="error"></div>
+  <p class="small">Source: OpenStreetMap contributors, retrieved through Overpass API.</p>
+ </div>
+
+ <div class="section">
+  <h2>DATA EXPORT</h2>
+  <button class="dark" id="exportGeoJSON">Download GeoJSON</button>
+  <button class="dark" id="exportCSV">Download CSV</button>
+ </div>
+
+ <div class="small">
+  <b>Classification:</b><br>
+  Administrative / Institutional features include government and civic facilities. Commercial features include retail and business uses. Residential features include residential land-use polygons and residential buildings.
+ </div>
+
+</aside>
+
+<!-- CENTRAL MAP -->
+<section class="map-panel">
+ <div id="map"></div>
+ <div class="map-status" id="mapStatus">Banjul, The Gambia</div>
+</section>
+
+<!-- RIGHT ANALYTICS PANEL -->
+<aside class="panel right-panel">
+
+ <div class="section">
+  <h2>SPATIAL SUMMARY</h2>
+
+  <div class="kpi">
+   <div class="name">TOTAL RETRIEVED FEATURES</div>
+   <div class="value" id="totalFeatures">0</div>
+  </div>
+
+  <div class="kpi">
+   <div class="name">VISIBLE FEATURES</div>
+   <div class="value" id="visibleFeatures">0</div>
+  </div>
+
+  <div class="kpi">
+   <div class="name">MAPPED POLYGON AREA</div>
+   <div class="value" id="totalArea">0 km²</div>
+  </div>
+ </div>
+
+ <div class="section">
+  <h2>CATEGORY STATISTICS</h2>
+
+  <div class="category-card" style="border-color:#d62828">
+   <strong>Administrative / Institutional</strong>
+   <div id="adminStats">0 features</div>
+  </div>
+
+  <div class="category-card" style="border-color:#1769aa">
+   <strong>Commercial</strong>
+   <div id="commercialStats">0 features</div>
+  </div>
+
+  <div class="category-card" style="border-color:#279447">
+   <strong>Residential</strong>
+   <div id="residentialStats">0 features</div>
+  </div>
+ </div>
+
+ <div class="section">
+  <h2>FEATURE SUMMARY</h2>
+  <table>
+   <thead>
+    <tr><th>Category</th><th>Count</th><th>Area km²</th></tr>
+   </thead>
+   <tbody id="summaryTable">
+    <tr><td colspan="3">Loading data...</td></tr>
+   </tbody>
+  </table>
+ </div>
+
+ <div class="section">
+  <h2>MAP INTERPRETATION</h2>
+  <p class="small">
+   The map displays OSM land-use polygons, buildings and classified facilities. Polygon areas are calculated from their mapped geometries. Point features are counted but do not contribute to polygon area.
+  </p>
+  <p class="small">
+   This is an indicative OSM-based classification, not an official Banjul land-use zoning map. Missing features may reflect incomplete OpenStreetMap coverage.
+  </p>
+ </div>
+
+</aside>
+</main>
+
+<footer>
+ Produced by Ansu Singhateh<br>
+ GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
+ SILKYSINGZ GEOAI • Research and educational use<br>
+ Map data © OpenStreetMap contributors
+</footer>
+
+<script>
+/* =====================================================
+   1. BANJUL SEARCH EXTENT
+   Order: south, west, north, east.
+   This is a search extent, not an official boundary.
+===================================================== */
+
+const BANJUL_BBOX = {
+ south:13.42,
+ west:-16.62,
+ north:13.48,
+ east:-16.54
+};
+
+const bboxText = [
+ BANJUL_BBOX.south,
+ BANJUL_BBOX.west,
+ BANJUL_BBOX.north,
+ BANJUL_BBOX.east
+].join(',');
+
+/* =====================================================
+   2. MAP INITIALISATION
+===================================================== */
+
+const map = L.map('map',{
+ center:[13.4549,-16.5790],
+ zoom:14,
+ zoomControl:true
+});
+
+const basemaps = {
+ osm:L.tileLayer(
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution:'© OpenStreetMap contributors',maxZoom:20}
+ ),
+
+ satellite:L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {attribution:'Tiles © Esri',maxZoom:19}
+ ),
+
+ hybrid:L.layerGroup([
+  L.tileLayer(
+   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+   {maxZoom:19}
+  ),
+  L.tileLayer(
+   'https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+   {subdomains:'abcd',maxZoom:20}
+  )
+ ]),
+
+ terrain:L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19}
+ ),
+
+ light:L.tileLayer(
+  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+  {subdomains:'abcd',maxZoom:20}
+ ),
+
+ dark:L.tileLayer(
+  'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  {subdomains:'abcd',maxZoom:20}
+ )
+};
+
+basemaps.osm.addTo(map);
+
+document.getElementById('basemap').addEventListener('change',e=>{
+ Object.values(basemaps).forEach(layer=>map.removeLayer(layer));
+ basemaps[e.target.value].addTo(map);
+});
+
+/* =====================================================
+   3. CATEGORY LAYERS
+===================================================== */
+
+const adminLayer=L.featureGroup().addTo(map);
+const commercialLayer=L.featureGroup().addTo(map);
+const residentialLayer=L.featureGroup().addTo(map);
+
+const colours={
+ administrative:'#d62828',
+ commercial:'#1769aa',
+ residential:'#279447'
+};
+
+let allFeatures=[];
+let visibleFeatures=[];
+
+/* =====================================================
+   4. USER INTERFACE HELPERS
+===================================================== */
+
+function setStatus(message){
+ document.getElementById('status').textContent=message;
+}
+
+function setError(message){
+ document.getElementById('error').textContent=message||'';
+}
+
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[c]));
+}
+
+/* =====================================================
+   5. CLASSIFY OPENSTREETMAP FEATURES
+===================================================== */
+
+function classify(tags){
+ tags=tags||{};
+
+ // Administrative / institutional
+ if(
+  tags.office==='government' ||
+  tags.government ||
+  tags.amenity==='townhall' ||
+  tags.amenity==='courthouse' ||
+  tags.amenity==='public_building' ||
+  tags.landuse==='institutional' ||
+  tags.building==='government' ||
+  tags.building==='public'
+ ){
+  return 'administrative';
+ }
+
+ // Commercial
+ if(
+  ['commercial','retail'].includes(tags.landuse) ||
+  tags.shop ||
+  tags.amenity==='marketplace' ||
+  tags.office==='company' ||
+  tags.office==='commercial' ||
+  tags.building==='commercial' ||
+  tags.building==='retail' ||
+  tags.building==='office'
+ ){
+  return 'commercial';
+ }
+
+ // Residential
+ if(
+  tags.landuse==='residential' ||
+  [
+   'house','apartments','detached','terrace',
+   'semidetached_house','bungalow','dormitory',
+   'residential'
+  ].includes(tags.building)
+ ){
+  return 'residential';
+ }
+
+ // Generic building: category will be inferred from
+ // the mapped land-use polygon containing the building.
+ if(tags.building){
+  return 'unclassified_building';
+ }
+
+ return null;
+}
+
+/* =====================================================
+   6. CONVERT OSM GEOMETRY TO GEOJSON
+===================================================== */
+
+function closeRing(coords){
+ if(!coords || coords.length<3)return null;
+
+ const first=coords[0];
+ const last=coords[coords.length-1];
+
+ if(first[0]!==last[0] || first[1]!==last[1]){
+  coords.push([...first]);
+ }
+
+ return coords.length>=4?coords:null;
+}
+
+function convertElement(el){
+ const tags=el.tags||{};
+ const category=classify(tags);
+ if(!category)return null;
+
+ let geometry=null;
+
+ if(el.type==='node' && el.lat!==undefined){
+  geometry={
+   type:'Point',
+   coordinates:[el.lon,el.lat]
+  };
+ }
+
+ if(el.type==='way' && el.geometry && el.geometry.length>=2){
+  const coords=el.geometry.map(p=>[p.lon,p.lat]);
+  const first=coords[0];
+  const last=coords[coords.length-1];
+
+  const closed=
+   first[0]===last[0] &&
+   first[1]===last[1];
+
+  if(closed && coords.length>=4){
+   geometry={
+    type:'Polygon',
+    coordinates:[coords]
+   };
+  }else{
+   geometry={
+    type:'LineString',
+    coordinates:coords
+   };
+  }
+ }
+
+ if(el.type==='relation' && el.members){
+  const rings=el.members
+   .filter(m=>m.role==='outer' && m.geometry)
+   .map(m=>closeRing(m.geometry.map(p=>[p.lon,p.lat])))
+   .filter(Boolean);
+
+  if(rings.length===1){
+   geometry={
+    type:'Polygon',
+    coordinates:rings
+   };
+  }else if(rings.length>1){
+   geometry={
+    type:'MultiPolygon',
+    coordinates:rings.map(r=>[r])
+   };
+  }
+ }
+
+ if(!geometry)return null;
+
+ return {
+  type:'Feature',
+  id:el.type+'/'+el.id,
+  geometry,
+  properties:{
+   osm_type:el.type,
+   osm_id:el.id,
+   category,
+   name:tags.name||tags['name:en']||'Unnamed feature',
+   landuse:tags.landuse||'',
+   building:tags.building||'',
+   amenity:tags.amenity||'',
+   office:tags.office||'',
+   shop:tags.shop||'',
+   government:tags.government||'',
+   address:tags['addr:full']||
+    [tags['addr:street'],tags['addr:city']].filter(Boolean).join(', '),
+   tags
+  }
+ };
+}
+
+/* =====================================================
+   7. INFER GENERIC BUILDING CATEGORY
+===================================================== */
+
+function inferBuildingCategory(feature,landuseZones){
+ if(feature.properties.category!=='unclassified_building'){
+  return feature.properties.category;
+ }
+
+ try{
+  const point=turf.centroid(feature);
+
+  for(const zone of landuseZones){
+   if(!zone.geometry)continue;
+
+   if(turf.booleanPointInPolygon(point,zone)){
+    return zone.properties.category;
+   }
+  }
+ }catch(e){}
+
+ return null;
+}
+
+/* =====================================================
+   8. POPUP CONTENT
+===================================================== */
+
+function popupContent(p){
+ const items=[
+  ['Category',p.category],
+  ['Land use',p.landuse],
+  ['Building',p.building],
+  ['Amenity',p.amenity],
+  ['Office',p.office],
+  ['Shop',p.shop],
+  ['Government',p.government],
+  ['Address',p.address],
+  ['OSM ID',p.osm_type+'/'+p.osm_id]
+ ];
+
+ return `
+ <div style="min-width:190px">
+  <strong>${escapeHTML(p.name)}</strong>
+  <hr style="border:0;border-top:1px solid #ddd">
+  ${items.filter(x=>x[1]).map(x=>`
+   <div style="font-size:11px;margin:4px 0">
+    <b>${escapeHTML(x[0])}:</b>
+    ${escapeHTML(x[1])}
+   </div>
+  `).join('')}
+  <div style="font-size:10px;margin-top:8px">
+   <a target="_blank" href="https://www.openstreetmap.org/${p.osm_type}/${p.osm_id}">
+    View on OpenStreetMap
+   </a>
+  </div>
+ </div>`;
+}
+
+/* =====================================================
+   9. DRAW FEATURES ON THE MAP
+===================================================== */
+
+function addFeatureToMap(feature){
+ const category=feature.properties.category;
+ const target=
+  category==='administrative'?adminLayer:
+  category==='commercial'?commercialLayer:
+  category==='residential'?residentialLayer:null;
+
+ if(!target)return;
+
+ const colour=colours[category];
+
+ const layer=L.geoJSON(feature,{
+  style:function(){
+   const isPolygon=
+    ['Polygon','MultiPolygon'].includes(feature.geometry.type);
+
+   return {
+    color:colour,
+    fillColor:colour,
+    weight:1.5,
+    opacity:0.95,
+    fillOpacity:isPolygon?0.42:0.1
+   };
+  },
+
+  pointToLayer:function(f,latlng){
+   return L.circleMarker(latlng,{
+    radius:6,
+    color:'#ffffff',
+    weight:1.5,
+    fillColor:colour,
+    fillOpacity:1
+   });
+  }
+ });
+
+ layer.bindPopup(popupContent(feature.properties));
+ layer.addTo(target);
+}
+
+/* =====================================================
+   10. OVERPASS QUERY
+===================================================== */
+
+async function fetchOSM(){
+
+ setError('');
+ setStatus('Connecting to OpenStreetMap...');
+ document.getElementById('mapStatus').textContent=
+  'Loading Banjul OSM features...';
+
+ allFeatures=[];
+ visibleFeatures=[];
+
+ adminLayer.clearLayers();
+ commercialLayer.clearLayers();
+ residentialLayer.clearLayers();
+
+ const query=`
+ [out:json][timeout:90];
+ (
+  nwr["landuse"~"^(residential|commercial|retail|institutional)$"](${bboxText});
+  nwr["building"](${bboxText});
+  nwr["office"](${bboxText});
+  nwr["government"](${bboxText});
+  nwr["shop"](${bboxText});
+  nwr["amenity"~"^(townhall|courthouse|marketplace|public_building)$"](${bboxText});
+ );
+ out geom;
+ `;
+
+ const endpoints=[
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'
+ ];
+
+ let result=null;
+ let lastError='';
+
+ for(const endpoint of endpoints){
+  try{
+   setStatus('Requesting Banjul features from Overpass...');
+   const response=await fetch(endpoint,{
+    method:'POST',
+    headers:{
+     'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'
+    },
+    body:'data='+encodeURIComponent(query)
+   });
+
+   if(!response.ok){
+    throw new Error('Server returned HTTP '+response.status);
+   }
+
+   result=await response.json();
+   break;
+
+  }catch(error){
+   lastError=error.message;
+  }
+ }
+
+ if(!result){
+  setStatus('OSM data request failed.');
+  setError(
+   'Could not retrieve the data. Overpass error: '+lastError+
+   '. Please try reloading the map.'
+  );
+  updateStatistics();
+  return;
+ }
+
+ const seen=new Set();
+ const converted=[];
+
+ (result.elements||[]).forEach(el=>{
+  const key=el.type+'/'+el.id;
+  if(seen.has(key))return;
+  seen.add(key);
+
+  const feature=convertElement(el);
+  if(feature)converted.push(feature);
+ });
+
+ // First collect actual mapped land-use polygons.
+ const zones=converted.filter(f=>
+  ['Polygon','MultiPolygon'].includes(f.geometry.type) &&
+  ['residential','commercial','administrative'].includes(
+   f.properties.category
+  ) &&
+  !!f.properties.landuse
+ );
+
+ // Assign generic buildings to a mapped land-use category
+ // where their centroid falls inside a classified land-use polygon.
+ const finalFeatures=[];
+
+ converted.forEach(feature=>{
+  if(feature.properties.category==='unclassified_building'){
+   const inferred=inferBuildingCategory(feature,zones);
+   if(!inferred)return;
+   feature.properties.category=inferred;
+   feature.properties.category_inferred_from='containing mapped land-use polygon';
+  }
+
+  if(feature.properties.category!=='unclassified_building'){
+   finalFeatures.push(feature);
+  }
+ });
+
+ allFeatures=finalFeatures;
+
+ // Draw the actual returned OSM features.
+ allFeatures.forEach(addFeatureToMap);
+
+ applyFilters();
+
+ setStatus(
+  'Successfully retrieved '+allFeatures.length.toLocaleString()+
+  ' classified OSM features.'
+ );
+
+ document.getElementById('mapStatus').textContent=
+  'Banjul | '+allFeatures.length.toLocaleString()+' OSM features';
+
+ // Zoom to the retrieved features when geometry exists.
+ const visibleBounds=L.featureGroup([
+  adminLayer,commercialLayer,residentialLayer
+ ]).getBounds();
+
+ if(visibleBounds.isValid()){
+  map.fitBounds(visibleBounds.pad(0.06),{maxZoom:16});
+ }else{
+  map.setView([13.4549,-16.5790],14);
+ }
+
+ if(allFeatures.length===0){
+  setError(
+   'No classified features were returned. This may indicate limited OSM coverage in this area or an Overpass service issue.'
+  );
+ }
+}
+
+/* =====================================================
+   11. FILTER FEATURES
+===================================================== */
+
+function applyFilters(){
+ const category=document.getElementById('categoryFilter').value;
+ const search=document.getElementById('searchBox').value
+  .toLowerCase().trim();
+
+ [adminLayer,commercialLayer,residentialLayer].forEach(
+  layer=>layer.clearLayers()
+ );
+
+ visibleFeatures=allFeatures.filter(feature=>{
+  const p=feature.properties;
+
+  const categoryMatch=
+   category==='all'||p.category===category;
+
+  const searchable=[
+   p.name,p.category,p.landuse,p.building,
+   p.amenity,p.office,p.shop,p.government,p.address
+  ].join(' ').toLowerCase();
+
+  return categoryMatch &&
+   (!search||searchable.includes(search));
+ });
+
+ visibleFeatures.forEach(addFeatureToMap);
+
+ toggleLayers();
+ updateStatistics();
+}
+
+document.getElementById('categoryFilter')
+ .addEventListener('change',applyFilters);
+
+document.getElementById('searchBox')
+ .addEventListener('input',applyFilters);
+
+/* =====================================================
+   12. LAYER VISIBILITY
+===================================================== */
+
+function toggleLayers(){
+ const settings=[
+  ['showAdmin',adminLayer],
+  ['showCommercial',commercialLayer],
+  ['showResidential',residentialLayer]
+ ];
+
+ settings.forEach(([id,layer])=>{
+  const checked=document.getElementById(id).checked;
+
+  if(checked && !map.hasLayer(layer)){
+   layer.addTo(map);
+  }
+
+  if(!checked && map.hasLayer(layer)){
+   map.removeLayer(layer);
+  }
+ });
+
+ document.getElementById('visibleFeatures').textContent=
+  visibleFeatures.length.toLocaleString();
+}
+
+['showAdmin','showCommercial','showResidential'].forEach(id=>{
+ document.getElementById(id).addEventListener('change',toggleLayers);
+});
+
+/* =====================================================
+   13. AREA CALCULATION
+===================================================== */
+
+function polygonArea(feature){
+ try{
+  if(!['Polygon','MultiPolygon'].includes(feature.geometry.type)){
+   return 0;
+  }
+  return turf.area(feature)/1000000;
+ }catch(e){
+  return 0;
+ }
+}
+
+/* =====================================================
+   14. UPDATE ANALYTICS
+===================================================== */
+
+function updateStatistics(){
+
+ const categories=[
+  'administrative','commercial','residential'
+ ];
+
+ const stats={};
+
+ categories.forEach(category=>{
+  const features=visibleFeatures.filter(
+   f=>f.properties.category===category
+  );
+
+  stats[category]={
+   count:features.length,
+   area:features.reduce((sum,f)=>sum+polygonArea(f),0)
+  };
+ });
+
+ const totalArea=categories.reduce(
+  (sum,c)=>sum+stats[c].area,0
+ );
+
+ document.getElementById('totalFeatures').textContent=
+  allFeatures.length.toLocaleString();
+
+ document.getElementById('visibleFeatures').textContent=
+  visibleFeatures.length.toLocaleString();
+
+ document.getElementById('totalArea').textContent=
+  totalArea.toFixed(3)+' km²';
+
+ document.getElementById('adminStats').textContent=
+  stats.administrative.count.toLocaleString()+' features';
+
+ document.getElementById('commercialStats').textContent=
+  stats.commercial.count.toLocaleString()+' features';
+
+ document.getElementById('residentialStats').textContent=
+  stats.residential.count.toLocaleString()+' features';
+
+ document.getElementById('summaryTable').innerHTML=
+  categories.map(category=>{
+   const label=category==='administrative'?'Administrative':
+    category.charAt(0).toUpperCase()+category.slice(1);
+
+   return `
+    <tr>
+     <td>${label}</td>
+     <td>${stats[category].count.toLocaleString()}</td>
+     <td>${stats[category].area.toFixed(4)}</td>
+    </tr>
+   `;
+  }).join('')+
+  `<tr>
+   <th>Total</th>
+   <th>${visibleFeatures.length}</th>
+   <th>${totalArea.toFixed(4)}</th>
+  </tr>`;
+}
+
+/* =====================================================
+   15. DOWNLOAD GEOJSON
+===================================================== */
+
+function downloadFile(content,filename,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+
+ link.href=url;
+ link.download=filename;
+ link.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+document.getElementById('exportGeoJSON').addEventListener('click',()=>{
+ const collection={
+  type:'FeatureCollection',
+  name:'Banjul_OSM_Landuse',
+  features:visibleFeatures
+ };
+
+ downloadFile(
+  JSON.stringify(collection,null,2),
+  'Banjul_OSM_Landuse.geojson',
+  'application/geo+json'
+ );
+});
+
+/* =====================================================
+   16. DOWNLOAD CSV
+===================================================== */
+
+document.getElementById('exportCSV').addEventListener('click',()=>{
+ const rows=[[
+  'OSM Type','OSM ID','Name','Category',
+  'Landuse','Building','Amenity','Office',
+  'Shop','Government','Address','Area km2'
+ ]];
+
+ visibleFeatures.forEach(feature=>{
+  const p=feature.properties;
+
+  rows.push([
+   p.osm_type,p.osm_id,p.name,p.category,
+   p.landuse,p.building,p.amenity,p.office,
+   p.shop,p.government,p.address,
+   polygonArea(feature).toFixed(6)
+  ]);
+ });
+
+ const csv=rows.map(row=>
+  row.map(value=>
+   '"'+String(value??'').replace(/"/g,'""')+'"'
+  ).join(',')
+ ).join('\n');
+
+ downloadFile(csv,'Banjul_OSM_Landuse.csv','text/csv');
+});
+
+/* =====================================================
+   17. NAVIGATION AND LEGEND
+===================================================== */
+
+document.getElementById('zoomBanjul').addEventListener('click',()=>{
+ map.setView([13.4549,-16.5790],14);
+});
+
+document.getElementById('reload').addEventListener('click',fetchOSM);
+
+const legend=L.control({position:'bottomright'});
+
+legend.onAdd=function(){
+ const div=L.DomUtil.create('div','legend');
+
+ div.innerHTML=`
+  <strong>LAND-USE LEGEND</strong><br>
+  <i style="background:#d62828"></i> Administrative / Institutional<br>
+  <i style="background:#1769aa"></i> Commercial<br>
+  <i style="background:#279447"></i> Residential
+ `;
+
+ return div;
+};
+
+legend.addTo(map);
+
+/* =====================================================
+   18. START APPLICATION
+===================================================== */
+
+fetchOSM();
+
+</script>
+</body>
+</html>
